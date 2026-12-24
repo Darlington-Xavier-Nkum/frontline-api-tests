@@ -1,9 +1,20 @@
 # Frontline API tests
 
-- [Test plan](TEST-PLAN.md) · [API contract](https://github.com/Darlington-Xavier-Nkum/spring-web-b-frontline-tickets/blob/main/openapi.json) · [Postman collection](postman/Frontline.postman_collection.json)
-- 28 JUnit tests covering 13 operations and 33 documented method and status combinations.
+- [Test plan](TEST-PLAN.md) · [API contract](src/test/resources/openapi.json)
+- 36 JUnit tests covering 13 operations and 33 documented method and status combinations.
 - [Sample Allure report](sample-allure-report.html) from the live run against [API revision d8363cd](https://github.com/Darlington-Xavier-Nkum/spring-web-b-frontline-tickets/commit/d8363cd1d531959a2fcb39feec76fb6803757764). Download the HTML file and open it in a browser.
-- Java 21 and Maven 3.9. Docker for container runs. Node.js and npm for Newman and Allure.
+
+## Tools and deliverables
+
+| Purpose | Tool | Project files |
+| --- | --- | --- |
+| HTTP tests | Java 21, Maven 3.9, REST Assured 6.0.1, JUnit 5.13.4 | [Test suite](src/test/java/com/frontline/), [dependencies](pom.xml) |
+| Response checks | networknt JSON Schema Validator 1.5.9, Jackson 2.19.2 | [OpenAPI filter](src/test/java/com/frontline/OpenApiContract.java) |
+| Purchase walkthrough | Postman, Newman 6.2.1 | [Collection](postman/Frontline.postman_collection.json) |
+| Automated runs | Docker, GitHub Actions | [Dockerfile](Dockerfile), [workflow](.github/workflows/api-tests.yml) |
+| Results | Allure CLI 2.34.1 | `frontline-results` artifact |
+
+- Node.js and npm required for the Newman and Allure commands.
 
 ## Local run
 
@@ -63,4 +74,6 @@ docker run --rm --network host -v "$PWD/target:/tests/target" frontline-tests
 - Fresh catalogue records isolate inventory changes. Returned IDs keep tests independent of seed data.
 - Both receipt identity and stock counts are checked. A duplicate sale can otherwise be missed when the original receipt is replayed.
 - A spare place distinguishes key conflicts from capacity conflicts.
+- The baseline contract stays fixed while the API evolves. Review the upstream diff and required response fields before updating the snapshot.
+- Each concurrency test sends two requests. One pair shares a key. The other uses distinct keys, and either buyer can win.
 - Assertions cover documented fields and allow extra properties. Prices, event details and buyer references are checked against the submitted values.
