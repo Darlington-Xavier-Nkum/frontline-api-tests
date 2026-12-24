@@ -13,6 +13,8 @@
   - Repeat the same key, event, ticket type and buyer. Expect 200.
   - Compare receipt fields, including ID and issue time, and both Location headers.
   - Check one issued and zero available. A retry must succeed even after sellout.
+- `retryWithSpareCapacityIssuesOnlyOneTicket`
+  - Repeat the purchase with capacity two. Expect the original receipt and one place left.
 - `soldOutTypeRejectsAnotherPurchase`
   - Sell the only place. Submit a different buyer and fresh key.
   - Expect 409 with a sold-out error. Check one issued and zero available.
