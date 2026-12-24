@@ -21,7 +21,11 @@ final class Api {
   private Api() {}
 
   static RequestSpecification request() {
-    return given().baseUri(BASE_URL).accept(ContentType.JSON).contentType(ContentType.JSON);
+    return given()
+        .baseUri(BASE_URL)
+        .accept(ContentType.JSON)
+        .contentType(ContentType.JSON)
+        .filter(OpenApiContract::validate);
   }
 
   static long createEvent() {
