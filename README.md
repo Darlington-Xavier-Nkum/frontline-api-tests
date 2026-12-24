@@ -2,6 +2,7 @@
 
 - [Test plan](TEST-PLAN.md) · [API contract](https://github.com/Darlington-Xavier-Nkum/spring-web-b-frontline-tickets/blob/main/openapi.json) · [Postman collection](postman/Frontline.postman_collection.json)
 - 28 JUnit tests covering 13 operations and 33 documented method and status combinations.
+- [Sample Allure report](sample-allure-report.html) from the live run against [API revision d8363cd](https://github.com/Darlington-Xavier-Nkum/spring-web-b-frontline-tickets/commit/d8363cd1d531959a2fcb39feec76fb6803757764). Download the HTML file and open it in a browser.
 - Java 21 and Maven 3.9. Docker for container runs. Node.js and npm for Newman and Allure.
 
 ## Local run
