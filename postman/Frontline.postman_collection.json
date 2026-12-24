@@ -1,0 +1,507 @@
+{
+  "info": {
+    "name": "Frontline Tickets",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create event",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/events",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Highlife\",\n  \"venue\": \"Accra\",\n  \"startsAt\": \"2030-05-01T19:30:15\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create event\", function () {",
+              "  pm.response.to.have.status(201);",
+              "  pm.response.to.be.json;",
+              "  pm.collectionVariables.set(\"eventId\", pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List events",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/events",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"List events\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().map(event => event.id)).to.include(Number(pm.collectionVariables.get(\"eventId\")));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Change venue",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/events/{{eventId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Highlife\",\n  \"venue\": \"Kumasi\",\n  \"startsAt\": \"2030-05-01T19:30:15\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Change venue\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().venue).to.equal(\"Kumasi\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read event",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/events/{{eventId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Read event\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().venue).to.equal(\"Kumasi\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create ticket type",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Standard\",\n  \"price\": 25.5,\n  \"capacity\": 2\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Create ticket type\", function () {",
+              "  pm.response.to.have.status(201);",
+              "  pm.response.to.be.json;",
+              "  pm.collectionVariables.set(\"typeId\", pm.response.json().id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List ticket types",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"List ticket types\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json()).to.have.lengthOf(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Set capacity to one",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{typeId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Standard\",\n  \"price\": 25.5,\n  \"capacity\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Set capacity to one\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().capacity).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read ticket type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{typeId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Read ticket type\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().capacity).to.equal(1);",
+              "  pm.collectionVariables.set(\"purchaseKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Claim last ticket",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/claims",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{purchaseKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticketTypeId\": {{typeId}},\n  \"buyerReference\": \"order-1\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Claim last ticket\", function () {",
+              "  pm.response.to.have.status(201);",
+              "  pm.response.to.be.json;",
+              "  const receipt = pm.response.json();",
+              "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/claims/\" + receipt.id);",
+              "  pm.collectionVariables.set(\"claimId\", receipt.id);",
+              "  pm.collectionVariables.set(\"issuedAt\", receipt.issuedAt);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retry same purchase",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/claims",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{purchaseKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticketTypeId\": {{typeId}},\n  \"buyerReference\": \"order-1\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Retry same purchase\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/claims/\" + pm.collectionVariables.get(\"claimId\"));",
+              "  pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get(\"claimId\"));",
+              "  pm.expect(pm.response.json().issuedAt).to.equal(pm.collectionVariables.get(\"issuedAt\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject another purchase",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/claims",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticketTypeId\": {{typeId}},\n  \"buyerReference\": \"order-2\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Reject another purchase\", function () {",
+              "  pm.response.to.have.status(409);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().message).to.equal(\"Ticket type is sold out\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check issued count",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{typeId}}/availability",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Check issued count\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json()).to.include({capacity: 1, issued: 1, available: 0});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete type",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/events/{{eventId}}/ticket-types/{{typeId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Delete type\", function () {",
+              "  pm.response.to.have.status(204);",
+              "  pm.expect(pm.response.text()).to.equal(\"\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete event",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/events/{{eventId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Delete event\", function () {",
+              "  pm.response.to.have.status(204);",
+              "  pm.expect(pm.response.text()).to.equal(\"\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read original receipt",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/claims/{{claimId}}",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Read original receipt\", function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json().id).to.equal(pm.collectionVariables.get(\"claimId\"));",
+              "  pm.expect(pm.response.json().issuedAt).to.equal(pm.collectionVariables.get(\"issuedAt\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
