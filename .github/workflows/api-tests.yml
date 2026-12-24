@@ -1,0 +1,78 @@
+name: Frontline API tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Check out the API
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: Darlington-Xavier-Nkum/spring-web-b-frontline-tickets
+          ref: main
+          path: api
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build the test image
+        run: docker build -t frontline-tests .
+
+      - name: Start the API with an isolated database
+        id: api
+        working-directory: api
+        env:
+          FRONTLINE_DB_URL: jdbc:h2:mem:frontline
+        run: |
+          git rev-parse HEAD
+          mvn -B -ntp -DskipTests package
+          java -jar target/events-api-1.0.0.jar > "$RUNNER_TEMP/api.log" 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fs http://localhost:8080/api/events > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+
+      - name: Run REST Assured
+        run: |
+          mkdir -p target
+          docker run --rm --network host -v "$PWD/target:/tests/target" frontline-tests
+
+      - name: Generate Allure report
+        if: always() && hashFiles('target/surefire-reports/TEST-*.xml') != ''
+        run: |
+          npx --yes allure-commandline@2.34.1 generate target/surefire-reports \
+            --single-file --clean -o target/allure-report
+          test -s target/allure-report/index.html
+
+      - name: Publish test results
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: frontline-results
+          path: |
+            target/allure-report/index.html
+            target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
+
+      - name: Run the Postman collection
+        if: always() && steps.api.outcome == 'success'
+        run: npx --yes newman@6.2.1 run postman/Frontline.postman_collection.json

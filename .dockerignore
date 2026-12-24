@@ -1,0 +1,5 @@
+*
+!pom.xml
+!src/
+!src/test/
+!src/test/**
