@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.restassured.config.HttpClientConfig;
+import io.restassured.config.RestAssuredConfig;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
@@ -21,7 +23,12 @@ final class Api {
   private Api() {}
 
   static RequestSpecification request() {
+    HttpClientConfig timeouts =
+        HttpClientConfig.httpClientConfig()
+            .setParam("http.connection.timeout", 5000)
+            .setParam("http.socket.timeout", 10000);
     return given()
+        .config(RestAssuredConfig.config().httpClient(timeouts))
         .baseUri(BASE_URL)
         .accept(ContentType.JSON)
         .contentType(ContentType.JSON)

@@ -15,9 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -64,6 +69,35 @@ class ClaimTest {
     Response rejected = claim(typeId, UUID.randomUUID().toString(), "order-2");
 
     assertError(rejected, 409, "Ticket type is sold out");
+    assertInventory(typeId, 1, 1);
+  }
+
+  @Test
+  void concurrentRetriesShareOneReceipt() throws Exception {
+    long typeId = createType(eventId, 2);
+
+    var responses =
+        race(claimRequest(typeId, key, "order-1"), claimRequest(typeId, key, "order-1"));
+
+    int created = responses.getFirst().statusCode() == 201 ? 0 : 1;
+    JsonNode original = receipt(responses.get(created), 201, typeId);
+    JsonNode replay = receipt(responses.get(1 - created), 200, typeId);
+    assertEquals(original.get("id"), replay.get("id"));
+    assertEquals(original.get("issuedAt"), replay.get("issuedAt"));
+    assertInventory(typeId, 2, 1);
+  }
+
+  @Test
+  void concurrentBuyersCannotOversellLastTicket() throws Exception {
+    long typeId = createType(eventId, 1);
+    String otherKey = UUID.randomUUID().toString();
+
+    var responses =
+        race(claimRequest(typeId, key, "order-1"), claimRequest(typeId, otherKey, "order-2"));
+
+    int winner = responses.getFirst().statusCode() == 201 ? 0 : 1;
+    receipt(responses.get(winner), 201, typeId, winner == 0 ? "order-1" : "order-2");
+    assertError(responses.get(1 - winner), 409, "Ticket type is sold out");
     assertInventory(typeId, 1, 1);
   }
 
@@ -224,11 +258,29 @@ class ClaimTest {
   }
 
   private Response claim(long typeId, String purchaseKey, String buyer) {
+    return claimRequest(typeId, purchaseKey, buyer).when().post(claims);
+  }
+
+  private RequestSpecification claimRequest(long typeId, String purchaseKey, String buyer) {
     return request()
         .header("Idempotency-Key", purchaseKey)
-        .body(Map.of("ticketTypeId", typeId, "buyerReference", buyer))
-        .when()
-        .post(claims);
+        .body(Map.of("ticketTypeId", typeId, "buyerReference", buyer));
+  }
+
+  private List<Response> race(RequestSpecification first, RequestSpecification second)
+      throws Exception {
+    CyclicBarrier start = new CyclicBarrier(2);
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      var left = pool.submit(() -> sendWhenReady(first, start));
+      var right = pool.submit(() -> sendWhenReady(second, start));
+      return List.of(left.get(20, TimeUnit.SECONDS), right.get(20, TimeUnit.SECONDS));
+    }
+  }
+
+  private Response sendWhenReady(RequestSpecification purchase, CyclicBarrier start)
+      throws Exception {
+    start.await(5, TimeUnit.SECONDS);
+    return purchase.when().post(claims);
   }
 
   private JsonNode receipt(Response response, int status, long typeId) {
