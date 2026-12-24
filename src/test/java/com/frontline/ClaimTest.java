@@ -98,7 +98,7 @@ class ClaimTest {
 
     JsonNode saved = json(request().when().get("/api/claims/" + id), 200);
 
-    assertReceipt(saved, typeId);
+    assertReceipt(saved, typeId, "order-1");
     assertEquals(id, text(saved, "id"));
     assertEquals(original.get("issuedAt"), saved.get("issuedAt"));
   }
@@ -129,6 +129,55 @@ class ClaimTest {
 
     receipt(claim(typeId, key, "order-1"), 201, typeId);
     assertInventory(typeId, 1, 1);
+  }
+
+  @Test
+  void buyerReferenceAccepts128UnicodeCodePoints() {
+    long typeId = createType(eventId, 1);
+    String buyer = "a".repeat(127) + "🎟";
+
+    Response response = claim(typeId, key, buyer);
+
+    receipt(response, 201, typeId, buyer);
+    assertInventory(typeId, 1, 1);
+  }
+
+  @Test
+  void emptyBuyerReferenceIsRejected() {
+    long typeId = createType(eventId, 1);
+    assertError(claim(typeId, key, ""), 400, "Invalid request", "buyerReference");
+    assertInventory(typeId, 1, 0);
+  }
+
+  @Test
+  void emptyObjectReportsBothMissingFields() {
+    Response response = request().header("Idempotency-Key", key).body("{}").when().post(claims);
+    assertError(response, 400, "Invalid request", "ticketTypeId", "buyerReference");
+  }
+
+  @Test
+  void malformedJsonIdentifiesTheRequestBody() {
+    Response response =
+        request().header("Idempotency-Key", key).body("invalid").when().post(claims);
+    assertError(response, 400, "Invalid request", "body");
+  }
+
+  @Test
+  void fractionalTicketTypeIdIsRejected() {
+    Response response =
+        request()
+            .header("Idempotency-Key", key)
+            .body(Map.of("ticketTypeId", 1.5, "buyerReference", "order-1"))
+            .when()
+            .post(claims);
+    assertError(response, 400, "Invalid request", "ticketTypeId");
+  }
+
+  @Test
+  void deletedTicketTypeCannotIssueTicket() {
+    long typeId = createType(eventId, 1);
+    request().delete(types(eventId) + "/" + typeId).then().statusCode(204);
+    assertError(claim(typeId, key, "order-1"), 404, "Ticket type not found for event");
   }
 
   @Test
@@ -183,17 +232,21 @@ class ClaimTest {
   }
 
   private JsonNode receipt(Response response, int status, long typeId) {
+    return receipt(response, status, typeId, "order-1");
+  }
+
+  private JsonNode receipt(Response response, int status, long typeId, String buyer) {
     JsonNode body = json(response, status);
-    assertReceipt(body, typeId);
+    assertReceipt(body, typeId, buyer);
     assertEquals("/api/claims/" + text(body, "id"), response.header("Location"));
     return body;
   }
 
-  private void assertReceipt(JsonNode body, long typeId) {
+  private void assertReceipt(JsonNode body, long typeId, String buyer) {
     String id = text(body, "id");
     assertEquals(UUID.fromString(id).toString(), id);
     Instant.parse(text(body, "issuedAt"));
-    assertEquals("order-1", text(body, "buyerReference"));
+    assertEquals(buyer, text(body, "buyerReference"));
     assertEquals(eventId, integer(body, "eventId"));
     assertEquals("Highlife", text(body, "eventName"));
     assertEquals("Accra", text(body, "venue"));

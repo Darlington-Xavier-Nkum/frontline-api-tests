@@ -74,7 +74,8 @@ final class OpenApiContract {
       // Springdoc omits required lists. Require the baseline response fields, allowing extras.
       JsonNode schemas = spec.required("components").required("schemas");
       var responses =
-          List.of("EventResponse", "TicketTypeResponse", "ClaimReceipt", "Availability", "ApiError");
+          List.of(
+              "EventResponse", "TicketTypeResponse", "ClaimReceipt", "Availability", "ApiError");
       for (String name : responses) {
         ObjectNode schema = (ObjectNode) schemas.required(name);
         schema.put("type", "object");
